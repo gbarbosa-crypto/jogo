@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CORRIDA PARA O ALTAR: KAMILLY &amp; GUSTAVO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #1a1026;
+      --panel: #2b1a3d;
+      --accent: #ff6b9d;
+      --gold: #ffd166;
+      --cream: #fff8f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, #3b1e54 0%, var(--bg-outer) 75%);
+      color: var(--cream);
+      font-family: 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 960px;
+      height: 100%;
+      max-height: 100vh;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Barra superior compacta */
+    .hud-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: clamp(9px, 2vw, 12px);
+      padding: 0 2px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-pill {
+      background: rgba(34, 18, 51, 0.9);
+      border: 2px solid #8a56ac;
+      border-radius: 6px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 #12091c;
+    }
+
+    .sound-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(8px, 1.8vw, 10px);
+      background: #3d2259;
+      color: var(--cream);
+      border: 2px solid #ff9ec4;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #12091c;
+    }
+
+    .sound-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #12091c;
+    }
+
+    .sound-btn.muted {
+      border-color: #ff4d6d;
+      color: #ffb3c1;
+    }
+
+    /* Moldura principal do jogo */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 70vh;
+      border: 4px solid #fff0f6;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #6ec6ff;
+      box-shadow:
+        0 0 0 4px #6d3b8e,
+        0 14px 35px rgba(0, 0, 0, 0.65);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Balão de dica rápida no topo (não trava o ritmo) */
+    .toast-bubble {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 520px);
+      background: rgba(255, 250, 245, 0.96);
+      color: #2b1636;
+      border: 3px solid #ff6b9d;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: clamp(8px, 1.8vw, 11px);
+      line-height: 1.5;
+      text-align: center;
+      box-shadow: 0 4px 0 rgba(43, 22, 54, 0.35);
+      z-index: 5;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast-bubble.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(-10px);
+    }
+
+    .toast-bubble .speaker {
+      color: #c9184a;
+      display: block;
+      margin-bottom: 3px;
+      font-size: clamp(8px, 1.6vw, 10px);
+    }
+
+    /* Overlays (Tela Inicial, Diálogo RPG, Final) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      gap: 12px;
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-start {
+      background: linear-gradient(180deg, rgba(16, 12, 34, 0.25) 0%, rgba(16, 12, 34, 0.55) 100%);
+    }
+
+    .title-main {
+      font-size: clamp(14px, 3.6vw, 28px);
+      color: #fff8d6;
+      text-shadow:
+        3px 3px 0 #b5179e,
+        -2px -2px 0 #ff4d8d,
+        0 6px 12px rgba(0, 0, 0, 0.5);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    .title-sub {
+      font-size: clamp(10px, 2.2vw, 15px);
+      color: #ffd166;
+      text-shadow: 2px 2px 0 #590d22;
+      margin: 0;
+    }
+
+    .pixel-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(11px, 2.2vw, 15px);
+      padding: 12px 22px;
+      background: linear-gradient(180deg, #ff85a1 0%, #ff4d6d 100%);
+      color: #fff;
+      border: 3px solid #fff0f6;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #800f2f, 0 8px 18px rgba(0, 0, 0, 0.4);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .pixel-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #800f2f, 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .pixel-btn.gold {
+      background: linear-gradient(180deg, #ffe066 0%, #f4a261 100%);
+      color: #3a1700;
+      border-color: #fff8d6;
+      box-shadow: 0 5px 0 #9c4a1a, 0 8px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Caixa de Diálogo estilo RPG */
+    .dialog-overlay {
+      justify-content: flex-end;
+      background: rgba(15, 8, 28, 0.25);
+      padding: 10px;
+    }
+
+    .dialog-box {
+      width: 100%;
+      max-width: 720px;
+      background: #fff9f5;
+      color: #2b1636;
+      border: 4px solid #ff6b9d;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      box-shadow:
+        0 0 0 3px #4a1c40,
+        0 8px 20px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    .portrait-frame {
+      flex-shrink: 0;
+      width: clamp(56px, 14vw, 84px);
+      height: clamp(56px, 14vw, 84px);
+      background: #ffe5ec;
+      border: 3px solid #4a1c40;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .portrait-frame canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    .dialog-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dialog-name {
+      font-size: clamp(9px, 2vw, 12px);
+      color: #c9184a;
+      text-transform: uppercase;
+    }
+
+    .dialog-text {
+      font-size: clamp(8px, 1.9vw, 11px);
+      line-height: 1.6;
+      color: #2b1636;
+      margin: 0;
+    }
+
+    .dialog-next {
+      align-self: flex-end;
+      font-size: clamp(7px, 1.6vw, 9px);
+      color: #7b2cbf;
+      animation: pulse 0.9s steps(2, start) infinite;
+    }
+
+    @keyframes pulse {
+      to { opacity: 0.35; }
+    }
+
+    /* Tela final romântica */
+    .ending-overlay {
+      background: radial-gradient(circle, rgba(255, 107, 157, 0.32) 0%, rgba(28, 12, 43, 0.72) 100%);
+    }
+
+    .ending-card {
+      background: rgba(255, 245, 250, 0.95);
+      color: #4a1c40;
+      border: 4px solid #ff4d6d;
+      border-radius: 10px;
+      padding: clamp(14px, 3vw, 24px);
+      max-width: 92%;
+      box-shadow: 0 0 0 4px #ffd166, 0 12px 30px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ending-heart {
+      font-size: clamp(22px, 5vw, 34px);
+      animation: heartbeat 0.9s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+
+    .ending-title {
+      font-size: clamp(12px, 3vw, 22px);
+      color: #c9184a;
+      line-height: 1.5;
+      margin: 0;
+      text-shadow: 2px 2px 0 #ffe5ec;
+    }
+
+    .ending-stats {
+      font-size: clamp(8px, 1.8vw, 11px);
+      color: #6d3b8e;
+    }
+
+    /* Controles Touch (Mobile-First) */
+    .touch-controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px;
+      gap: 12px;
+    }
+
+    .dpad {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ctrl-btn {
+      width: clamp(58px, 16vw, 76px);
+      height: clamp(58px, 16vw, 76px);
+      border-radius: 50%;
+      background: linear-gradient(180deg, #5a347d 0%, #3a1f54 100%);
+      border: 3px solid #f7c6db;
+      color: #fff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: clamp(18px, 4.5vw, 24px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 #1a0d29, 0 8px 16px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .ctrl-btn.jump {
+      width: clamp(68px, 18vw, 88px);
+      height: clamp(68px, 18vw, 88px);
+      background: linear-gradient(180deg, #ff85a1 0%, #e01e5a 100%);
+      border-color: #fff0f6;
+      font-size: clamp(10px, 2.4vw, 13px);
+      box-shadow: 0 5px 0 #690b28, 0 8px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .ctrl-btn.pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1a0d29;
+      filter: brightness(1.15);
+    }
+
+    .ctrl-btn.jump.pressed {
+      box-shadow: 0 1px 0 #690b28;
+    }
+
+    .hint-desktop {
+      font-size: 9px;
+      color: #cbb2e6;
+      text-align: center;
+    }
+
+    @media (min-width: 900px) {
+      .touch-controls {
+        padding: 4px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Barra superior -->
+    <div class="hud-bar">
+      <div class="hud-group">
+        <div class="hud-pill" id="livesHud" aria-label="Vidas">❤️❤️❤️</div>
+        <div class="hud-pill">💛 <span id="heartsHud">0</span></div>
+      </div>
+      <button id="muteBtn" class="sound-btn" type="button">🔊 SOM: ON</button>
+    </div>
+
+    <!-- Tela do Jogo (320x180 pixel art) -->
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="320" height="180"></canvas>
+
+      <!-- Balão rápido de dica dos amigos -->
+      <div id="toastBubble" class="toast-bubble hidden">
+        <span class="speaker" id="toastSpeaker">AMIGA</span>
+        <span id="toastText">Dica!</span>
+      </div>
+
+      <!-- Tela Inicial -->
+      <div id="startOverlay" class="overlay overlay-start">
+        <h1 class="title-main">CORRIDA PARA O ALTAR</h1>
+        <p class="title-sub">KAMILLY &amp; GUSTAVO</p>
+        <button id="startBtn" class="pixel-btn" type="button">JOGAR</button>
+      </div>
+
+      <!-- Caixa de Diálogo RPG -->
+      <div id="dialogOverlay" class="overlay dialog-overlay hidden">
+        <div class="dialog-box" id="dialogBox">
+          <div class="portrait-frame">
+            <canvas id="portraitCanvas" width="32" height="32"></canvas>
+          </div>
+          <div class="dialog-content">
+            <div class="dialog-name" id="dialogName">KELLY</div>
+            <p class="dialog-text" id="dialogText">...</p>
+            <span class="dialog-next">TOQUE / ESPAÇO ▶</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tela Final Romântica -->
+      <div id="endingOverlay" class="overlay ending-overlay hidden">
+        <div class="ending-card">
+          <div class="ending-heart">💖</div>
+          <h2 class="ending-title">Eu te amo minha futura esposa!</h2>
+          <div class="ending-stats">
+            Corações coletados: <span id="finalHearts">0</span> 💛
+          </div>
+          <button id="replayBtn" class="pixel-btn gold" type="button">JOGAR NOVAMENTE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles Touch (Mobile) -->
+    <div class="touch-controls">
+      <div class="dpad">
+        <button id="btnLeft" class="ctrl-btn" type="button" aria-label="Esquerda">◀</button>
+        <button id="btnRight" class="ctrl-btn" type="button" aria-label="Direita">▶</button>
+      </div>
+      <div class="hint-desktop">Teclado: ◀ ▶ / A D + ESPAÇO</div>
+      <button id="btnJump" class="ctrl-btn jump" type="button" aria-label="Pular">PULO</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // CANVAS PRINCIPAL (320x180) E RETRATO (32x32)
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 320;
+      const H = 180;
+      canvas.width = W;
+      canvas.height = H;
+      ctx.imageSmoothingEnabled = false;
+
+      const portraitCanvas = document.getElementById('portraitCanvas');
+      const pCtx = portraitCanvas.getContext('2d');
+      pCtx.imageSmoothingEnabled = false;
+
+      // Elementos de UI
+      const livesHud = document.getElementById('livesHud');
+      const heartsHud = document.getElementById('heartsHud');
+      const muteBtn = document.getElementById('muteBtn');
+      const startOverlay = document.getElementById('startOverlay');
+      const startBtn = document.getElementById('startBtn');
+      const dialogOverlay = document.getElementById('dialogOverlay');
+      const dialogBox = document.getElementById('dialogBox');
+      const dialogName = document.getElementById('dialogName');
+      const dialogText = document.getElementById('dialogText');
+      const toastBubble = document.getElementById('toastBubble');
+      const toastSpeaker = document.getElementById('toastSpeaker');
+      const toastText = document.getElementById('toastText');
+      const endingOverlay = document.getElementById('endingOverlay');
+      const finalHearts = document.getElementById('finalHearts');
+      const replayBtn = document.getElementById('replayBtn');
+
+      // Botões touch
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnJump = document.getElementById('btnJump');
+
+      // ============================================================
+      // ÁUDIO 8-BIT (Web Audio API)
+      // ============================================================
+      const AudioSys = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        toggle() {
+          this.muted = !this.muted;
+          muteBtn.textContent = this.muted ? '🔇 SOM: OFF' : '🔊 SOM: ON';
+          muteBtn.classList.toggle('muted', this.muted);
+        },
+        tone(type, f1, f2, dur, vol = 0.1, delay = 0) {
+          if (this.muted || !this.ctx) return;
+          try {
+            const t = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f1, t);
+            if (f2 !== f1) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+            }
+            g.gain.setValueAtTime(vol, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur);
+          } catch (e) {}
+        },
+        jump() {
+          this.tone('square', 240, 560, 0.11, 0.08);
+        },
+        coin() {
+          this.tone('square', 659, 659, 0.06, 0.07, 0);
+          this.tone('square', 988, 988, 0.14, 0.07, 0.06);
+        },
+        stomp() {
+          this.tone('sawtooth', 260, 90, 0.12, 0.1, 0);
+          this.tone('square', 520, 740, 0.08, 0.07, 0.06);
+        },
+        hurt() {
+          this.tone('sawtooth', 220, 90, 0.18, 0.11, 0);
+          this.tone('sawtooth', 140, 65, 0.22, 0.11, 0.12);
+        },
+        dialog() {
+          this.tone('triangle', 480, 540, 0.05, 0.07);
+        },
+        weddingFanfare() {
+          // Marcha Nupcial em versão 8-bit chiptune fofa
+          const notes = [
+            [392, 0.16], [523, 0.22], [523, 0.14], [523, 0.34],
+            [392, 0.16], [587, 0.22], [494, 0.14], [523, 0.36],
+            [392, 0.16], [523, 0.20], [659, 0.20], [784, 0.28],
+            [659, 0.18], [523, 0.18], [587, 0.26], [523, 0.48]
+          ];
+          let acc = 0;
+          for (const [freq, dur] of notes) {
+            this.tone('triangle', freq, freq, dur * 0.92, 0.1, acc);
+            this.tone('square', freq / 2, freq / 2, dur * 0.85, 0.035, acc);
+            acc += dur;
+          }
+        }
+      };
+
+      // ============================================================
+      // INPUT (Teclado + Touch multi-touch)
+      // ============================================================
+      const input = { left: false, right: false, jumpHeld: false, jumpPressed: false };
+
+      function bindTouch(el, onDown, onUp) {
+        const start = (e) => {
+          e.preventDefault();
+          AudioSys.init();
+          el.classList.add('pressed');
+          onDown();
+        };
+        const end = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          onUp();
+        };
+        el.addEventListener('touchstart', start, { passive: false });
+        el.addEventListener('touchend', end, { passive: false });
+        el.addEventListener('touchcancel', end, { passive: false });
+        el.addEventListener('mousedown', start);
+        window.addEventListener('mouseup', () => {
+          el.classList.remove('pressed');
+          onUp();
+        });
+      }
+
+      bindTouch(btnLeft, () => { input.left = true; }, () => { input.left = false; });
+      bindTouch(btnRight, () => { input.right = true; }, () => { input.right = false; });
+      bindTouch(
+        btnJump,
+        () => {
+          if (state === 'DIALOG') { advanceDialog(); return; }
+          if (state === 'START') { beginIntro(); return; }
+          if (!input.jumpHeld) input.jumpPressed = true;
+          input.jumpHeld = true;
+        },
+        () => { input.jumpHeld = false; }
+      );
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        AudioSys.init();
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = true;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          if (state === 'START') { beginIntro(); return; }
+          if (state === 'DIALOG') { advanceDialog(); return; }
+          if (state === 'CHURCH_DIALOG') { advanceDialog(); return; }
+          if (!input.jumpHeld) input.jumpPressed = true;
+          input.jumpHeld = true;
+        }
+        if (e.code === 'KeyM') AudioSys.toggle();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') input.right = false;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') input.jumpHeld = false;
+      });
+
+      muteBtn.addEventListener('click', () => {
+        AudioSys.init();
+        AudioSys.toggle();
+      });
+
+      startBtn.addEventListener('click', () => {
+        AudioSys.init();
+        beginIntro();
+      });
+
+      replayBtn.addEventListener('click', () => {
+        AudioSys.init();
+        endingOverlay.classList.add('hidden');
+        beginIntro();
+      });
+
+      dialogBox.addEventListener('click', () => {
+        AudioSys.init();
+        advanceDialog();
+      });
+
+      toastBubble.addEventListener('click', () => {
+        hideToast();
+      });
+
+      // ============================================================
+      // ESTADO DO JOGO E CONSTANTES
+      // ============================================================
+      const GROUND_Y = 148;
+      const WORLD_WIDTH = 1920; // ~30-45 segundos até a igreja
+      const CHURCH_X = 1765;
+      const CHURCH_DOOR_X = 1808;
+
+      let state = 'START'; // START | DIALOG | PLAYING | CHURCH_WALK | CHURCH_DIALOG | ENDING
+      let worldTime = 0;
+      let lastTime = 0;
+      let cameraX = 0;
+      let lives = 3;
+      let collectedHearts = 0;
+      let checkpointX = 48;
+      let toastTimer = 0;
+      let dialogQueue = [];
+      let dialogCallback = null;
+      let invulnTimer = 0;
+      let fireworksTimer = 0;
+
+      // Jogadora (Kamilly - Noiva)
+      const player = {
+        x: 48,
+        y: GROUND_Y - 20,
+        w: 12,
+        h: 20,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        grounded: true,
+        animTimer: 0,
+        frame: 0,
+        jumpBuffer: 0,
+        coyote: 0
+      };
+
+      // Estruturas do mundo
+      let platforms = [];
+      let qBlocks = [];
+      let collectibles = [];
+      let enemies = [];
+      let npcs = [];
+      let particles = [];
+      let bgClouds = [];
+      let floatingHearts = [];
+      let fireworks = [];
+      let churchGuests = [];
+      let familyDialogDone = false;
+
+      // ============================================================
+      // CONSTRUÇÃO DA FASE
+      // ============================================================
+      function buildLevel() {
+        platforms = [
+          // Chão principal contínuo (sem buracos frustrantes no mobile)
+          { x: 0, y: GROUND_Y, w: WORLD_WIDTH, h: 40, type: 'ground' },
+          // Plataformas flutuantes de tijolo
+          { x: 250, y: 112, w: 64, h: 12, type: 'brick' },
+          { x: 430, y: 106, w: 48, h: 12, type: 'brick' },
+          { x: 640, y: 112, w: 80, h: 12, type: 'brick' },
+          { x: 870, y: 104, w: 64, h: 12, type: 'brick' },
+          { x: 1090, y: 112, w: 64, h: 12, type: 'brick' },
+          { x: 1320, y: 108, w: 80, h: 12, type: 'brick' },
+          { x: 1520, y: 114, w: 64, h: 12, type: 'brick' }
+        ];
+
+        // Blocos com ponto de interrogação (?)
+        qBlocks = [
+          { x: 205, y: 104, w: 14, h: 14, hit: false, bump: 0 },
+          { x: 520, y: 102, w: 14, h: 14, hit: false, bump: 0 },
+          { x: 760, y: 104, w: 14, h: 14, hit: false, bump: 0 },
+          { x: 990, y: 100, w: 14, h: 14, hit: false, bump: 0 },
+          { x: 1230, y: 104, w: 14, h: 14, hit: false, bump: 0 },
+          { x: 1450, y: 102, w: 14, h: 14, hit: false, bump: 0 }
+        ];
+
+        // Corações dourados flutuantes
+        collectibles = [
+          { x: 150, y: 126 }, { x: 168, y: 120 }, { x: 186, y: 126 },
+          { x: 266, y: 94 }, { x: 282, y: 90 }, { x: 298, y: 94 },
+          { x: 380, y: 124 }, { x: 400, y: 124 },
+          { x: 446, y: 88 }, { x: 462, y: 88 },
+          { x: 656, y: 94 }, { x: 676, y: 90 }, { x: 696, y: 94 },
+          { x: 820, y: 124 }, { x: 840, y: 118 },
+          { x: 888, y: 86 }, { x: 908, y: 86 },
+          { x: 1106, y: 94 }, { x: 1126, y: 94 },
+          { x: 1336, y: 90 }, { x: 1356, y: 86 }, { x: 1376, y: 90 },
+          { x: 1536, y: 96 }, { x: 1556, y: 96 },
+          { x: 1690, y: 124 }, { x: 1712, y: 124 }
+        ].map((c, i) => ({ x: c.x, y: c.y, taken: false, phase: i * 0.5 }));
+
+        // Monstrinhos fofos patrulhando (slime/cogumelo mal-humorado)
+        enemies = [
+          { x: 340, y: GROUND_Y - 12, w: 14, h: 12, minX: 290, maxX: 410, vx: -28, alive: true, type: 'slime' },
+          { x: 560, y: GROUND_Y - 14, w: 14, h: 14, minX: 500, maxX: 625, vx: 32, alive: true, type: 'shroom' },
+          { x: 800, y: GROUND_Y - 12, w: 14, h: 12, minX: 735, maxX: 865, vx: -34, alive: true, type: 'slime' },
+          { x: 1030, y: GROUND_Y - 14, w: 14, h: 14, minX: 965, maxX: 1100, vx: 36, alive: true, type: 'shroom' },
+          { x: 1270, y: GROUND_Y - 12, w: 14, h: 12, minX: 1200, maxX: 1335, vx: -36, alive: true, type: 'slime' },
+          { x: 1490, y: GROUND_Y - 14, w: 14, h: 14, minX: 1430, maxX: 1565, vx: 38, alive: true, type: 'shroom' }
+        ];
+
+        // NPCs: Amiga 1, Amigo 2, Pai Junior + Laura
+        npcs = [
+          {
+            id: 'amiga1',
+            x: 130,
+            y: GROUND_Y - 18,
+            kind: 'friend1',
+            triggered: false,
+            speaker: 'AMIGA',
+            text: 'Dica: pule em cima dos monstrinhos para passar!'
+          },
+          {
+            id: 'amigo2',
+            x: 940,
+            y: GROUND_Y - 18,
+            kind: 'friend2',
+            triggered: false,
+            speaker: 'AMIGO',
+            text: 'Você está quase lá! Pegue os corações no caminho!'
+          },
+          {
+            id: 'familia',
+            x: 1620,
+            y: GROUND_Y - 20,
+            kind: 'family',
+            triggered: false
+          }
+        ];
+
+        // Nuvens do fundo
+        bgClouds = [];
+        for (let i = 0; i < 16; i++) {
+          bgClouds.push({
+            x: i * 140 + Math.random() * 40,
+            y: 16 + Math.floor(Math.random() * 42),
+            w: 28 + Math.floor(Math.random() * 18)
+          });
+        }
+
+        // Corações flutuantes na tela inicial
+        floatingHearts = [];
+        for (let i = 0; i < 18; i++) {
+          floatingHearts.push({
+            x: Math.random() * W,
+            y: Math.random() * H,
+            vy: 12 + Math.random() * 14,
+            phase: Math.random() * Math.PI * 2,
+            color: i % 2 === 0 ? '#ff6b9d' : '#ffd166'
+          });
+        }
+
+        // Convidados na igreja comemorando
+        churchGuests = [
+          { x: 42, y: 124, shirt: '#3a86ff', hair: '#4a2c2a', phase: 0.2 },
+          { x: 64, y: 120, shirt: '#ff006e', hair: '#2b1636', phase: 1.1 },
+          { x: 86, y: 124, shirt: '#8338ec', hair: '#9c6644', phase: 2.0 },
+          { x: 108, y: 120, shirt: '#fb5607', hair: '#1d1d1d', phase: 0.7 },
+          { x: 212, y: 120, shirt: '#06d6a0', hair: '#6f4e37', phase: 1.5 },
+          { x: 234, y: 124, shirt: '#ffbe0b', hair: '#2b1636', phase: 2.6 },
+          { x: 256, y: 120, shirt: '#ef476f', hair: '#4a2c2a', phase: 0.4 },
+          { x: 278, y: 124, shirt: '#118ab2', hair: '#1d1d1d', phase: 1.9 }
+        ];
+
+        particles = [];
+        fireworks = [];
+        familyDialogDone = false;
+      }
+
+      // ============================================================
+      // RETRATOS EM PIXEL ART (32x32)
+      // ============================================================
+      function drawPortrait(who) {
+        pCtx.clearRect(0, 0, 32, 32);
+        // Fundo suave
+        pCtx.fillStyle = who === 'gustavo' ? '#e0f2fe' : '#ffe5ec';
+        pCtx.fillRect(0, 0, 32, 32);
+
+        if (who === 'kelly') {
+          // Mãe da noiva (cabelo arrumado + vestido de festa lilás)
+          pCtx.fillStyle = '#5a3222';
+          pCtx.fillRect(7, 4, 18, 12);
+          pCtx.fillRect(5, 8, 22, 10);
+          pCtx.fillRect(11, 2, 10, 4); // coque
+          // Rosto
+          pCtx.fillStyle = '#f1c29b';
+          pCtx.fillRect(9, 10, 14, 12);
+          // Olhos e sorriso
+          pCtx.fillStyle = '#2b1636';
+          pCtx.fillRect(12, 14, 2, 3);
+          pCtx.fillRect(18, 14, 2, 3);
+          pCtx.fillStyle = '#e05780';
+          pCtx.fillRect(13, 19, 6, 1);
+          // Brincos dourados
+          pCtx.fillStyle = '#ffd166';
+          pCtx.fillRect(8, 17, 1, 2);
+          pCtx.fillRect(23, 17, 1, 2);
+          // Vestido de festa lilás
+          pCtx.fillStyle = '#9d4edd';
+          pCtx.fillRect(7, 22, 18, 10);
+          pCtx.fillStyle = '#ffd166';
+          pCtx.fillRect(13, 22, 6, 2);
+        } else if (who === 'kamilly') {
+          // Véu atrás
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillRect(5, 6, 22, 18);
+          // Cabelo castanho
+          pCtx.fillStyle = '#4a2511';
+          pCtx.fillRect(8, 5, 16, 12);
+          // Tiara brilhante
+          pCtx.fillStyle = '#ffd166';
+          pCtx.fillRect(11, 4, 10, 2);
+          // Rosto
+          pCtx.fillStyle = '#f3c6a5';
+          pCtx.fillRect(9, 10, 14, 11);
+          // Olhos + bochecha rosada
+          pCtx.fillStyle = '#2b1636';
+          pCtx.fillRect(12, 14, 2, 3);
+          pCtx.fillRect(18, 14, 2, 3);
+          pCtx.fillStyle = '#ff9ec4';
+          pCtx.fillRect(10, 17, 2, 1);
+          pCtx.fillRect(20, 17, 2, 1);
+          pCtx.fillStyle = '#d94d7a';
+          pCtx.fillRect(14, 18, 4, 1);
+          // Vestido de noiva branco + buquê
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillRect(7, 21, 18, 11);
+          pCtx.fillStyle = '#ff6b9d';
+          pCtx.fillRect(13, 25, 3, 3);
+          pCtx.fillStyle = '#ffd166';
+          pCtx.fillRect(16, 24, 3, 3);
+          pCtx.fillStyle = '#52b788';
+          pCtx.fillRect(12, 28, 8, 2);
+        } else if (who === 'family') {
+          // Pai Junior (esquerda, terno)
+          pCtx.fillStyle = '#2f1e14';
+          pCtx.fillRect(4, 6, 10, 5);
+          pCtx.fillStyle = '#e6b89c';
+          pCtx.fillRect(5, 10, 8, 9);
+          pCtx.fillStyle = '#1d1d1d';
+          pCtx.fillRect(7, 13, 1, 2);
+          pCtx.fillRect(10, 13, 1, 2);
+          pCtx.fillStyle = '#1d3557';
+          pCtx.fillRect(3, 19, 12, 13);
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillRect(8, 19, 2, 6);
+          pCtx.fillStyle = '#e63946';
+          pCtx.fillRect(8, 21, 2, 5);
+          // Laura (direita, criança daminha)
+          pCtx.fillStyle = '#7f4f24';
+          pCtx.fillRect(19, 12, 9, 6);
+          pCtx.fillStyle = '#f3c6a5';
+          pCtx.fillRect(20, 15, 7, 7);
+          pCtx.fillStyle = '#2b1636';
+          pCtx.fillRect(22, 18, 1, 1);
+          pCtx.fillRect(25, 18, 1, 1);
+          pCtx.fillStyle = '#ff85a1';
+          pCtx.fillRect(18, 22, 11, 10);
+          pCtx.fillStyle = '#ffd166';
+          pCtx.fillRect(21, 12, 5, 2);
+        } else if (who === 'gustavo') {
+          // Cabelo elegante
+          pCtx.fillStyle = '#261812';
+          pCtx.fillRect(8, 5, 16, 7);
+          pCtx.fillRect(8, 9, 2, 5);
+          pCtx.fillRect(22, 9, 2, 5);
+          // Rosto
+          pCtx.fillStyle = '#ecc09f';
+          pCtx.fillRect(9, 10, 14, 12);
+          // Olhos e sorriso apaixonado
+          pCtx.fillStyle = '#1d1d1d';
+          pCtx.fillRect(12, 14, 2, 3);
+          pCtx.fillRect(18, 14, 2, 3);
+          pCtx.fillStyle = '#b56576';
+          pCtx.fillRect(13, 19, 6, 1);
+          // Terno elegante preto + gravata borboleta
+          pCtx.fillStyle = '#1d2d44';
+          pCtx.fillRect(6, 22, 20, 10);
+          pCtx.fillStyle = '#ffffff';
+          pCtx.fillRect(12, 22, 8, 10);
+          pCtx.fillStyle = '#e63946';
+          pCtx.fillRect(14, 23, 4, 2);
+        }
+      }
+
+      // ============================================================
+      // SISTEMA DE DIÁLOGO
+      // ============================================================
+      function openDialog(queue, nextState, onDone) {
+        dialogQueue = queue.slice();
+        dialogCallback = () => {
+          dialogOverlay.classList.add('hidden');
+          if (onDone) onDone();
+          else state = nextState;
+        };
+        state = nextState === 'CHURCH_DIALOG' ? 'CHURCH_DIALOG' : 'DIALOG';
+        dialogOverlay.classList.remove('hidden');
+        showNextDialogLine();
+      }
+
+      function showNextDialogLine() {
+        if (dialogQueue.length === 0) {
+          if (dialogCallback) dialogCallback();
+          return;
+        }
+        const line = dialogQueue.shift();
+        dialogName.textContent = line.name;
+        dialogText.textContent = line.text;
+        drawPortrait(line.portrait);
+        AudioSys.dialog();
+      }
+
+      function advanceDialog() {
+        if (state !== 'DIALOG' && state !== 'CHURCH_DIALOG') return;
+        showNextDialogLine();
+      }
+
+      function showToast(speaker, text) {
+        toastSpeaker.textContent = speaker;
+        toastText.textContent = text;
+        toastBubble.classList.remove('hidden');
+        toastTimer = 4.2;
+        AudioSys.dialog();
+      }
+
+      function hideToast() {
+        toastBubble.classList.add('hidden');
+        toastTimer = 0;
+      }
+
+      // ============================================================
+      // INÍCIO E REINÍCIO
+      // ============================================================
+      function beginIntro() {
+        buildLevel();
+        lives = 3;
+        collectedHearts = 0;
+        checkpointX = 48;
+        invulnTimer = 0;
+        cameraX = 0;
+        player.x = 48;
+        player.y = GROUND_Y - player.h;
+        player.vx = 0;
+        player.vy = 0;
+        player.facing = 1;
+        player.grounded = true;
+        updateHud();
+
+        startOverlay.classList.add('hidden');
+        endingOverlay.classList.add('hidden');
+        hideToast();
+
+        openDialog(
+          [
+            {
+              name: 'KELLY (MÃE)',
+              portrait: 'kelly',
+              text: 'Kamilly, filha! Corre que o casamento já vai começar! Não se atrase para o seu grande dia!'
+            },
+            {
+              name: 'KAMILLY',
+              portrait: 'kamilly',
+              text: 'Pode deixar, mãe! Estou indo correndo!'
+            }
+          ],
+          'PLAYING',
+          () => {
+            state = 'PLAYING';
+          }
+        );
+      }
+
+      function updateHud() {
+        livesHud.textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+        heartsHud.textContent = collectedHearts;
+      }
+
+      function spawnParticles(x, y, color, count, speed = 85) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * speed * 2,
+            vy: -Math.random() * speed - 20,
+            life: 0.35 + Math.random() * 0.25,
+            color,
+            size: Math.random() > 0.5 ? 2 : 3
+          });
+        }
+      }
+
+      function spawnHeartFirework() {
+        const cx = 60 + Math.random() * (W - 120);
+        const cy = 28 + Math.random() * 58;
+        const colors = ['#ff4d6d', '#ffd166', '#ff85a1', '#fff0f6', '#72efdd'];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 14; i++) {
+          const ang = (Math.PI * 2 * i) / 14;
+          fireworks.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * (28 + Math.random() * 24),
+            vy: Math.sin(ang) * (28 + Math.random() * 24),
+            life: 0.9 + Math.random() * 0.35,
+            color
+          });
+        }
+      }
+
+      // ============================================================
+      // ATUALIZAÇÃO (UPDATE)
+      // ============================================================
+      function update(dt) {
+        worldTime += dt;
+
+        // Nuvens se movem sempre
+        for (const c of bgClouds) {
+          c.x -= 6 * dt;
+          if (c.x + c.w < 0) c.x = WORLD_WIDTH + 10;
+        }
+
+        // Corações da tela inicial
+        for (const h of floatingHearts) {
+          h.y -= h.vy * dt;
+          if (h.y < -12) {
+            h.y = H + 10;
+            h.x = Math.random() * W;
+          }
+        }
+
+        // Partículas
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 220 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        // Fogos de artifício na cena final
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const f = fireworks[i];
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          f.vy += 26 * dt;
+          f.life -= dt;
+          if (f.life <= 0) fireworks.splice(i, 1);
+        }
+
+        if (toastTimer > 0) {
+          toastTimer -= dt;
+          if (toastTimer <= 0) hideToast();
+        }
+
+        if (state === 'ENDING') {
+          fireworksTimer -= dt;
+          if (fireworksTimer <= 0) {
+            spawnHeartFirework();
+            fireworksTimer = 0.65;
+          }
+          return;
+        }
+
+        if (state === 'CHURCH_WALK') {
+          // Caminhada automática de Kamilly até Gustavo
+          player.facing = 1;
+          player.animTimer += dt;
+          if (player.animTimer > 0.12) {
+            player.animTimer = 0;
+            player.frame = (player.frame + 1) % 2;
+          }
+          player.x += 48 * dt;
+          if (player.x >= 146) {
+            player.x = 146;
+            player.frame = 0;
+            openDialog(
+              [
+                {
+                  name: 'GUSTAVO (NOIVO)',
+                  portrait: 'gustavo',
+                  text: 'Você esta linda meu amor'
+                }
+              ],
+              'CHURCH_DIALOG',
+              () => {
+                state = 'ENDING';
+                finalHearts.textContent = collectedHearts;
+                endingOverlay.classList.remove('hidden');
+                spawnHeartFirework();
+                spawnHeartFirework();
+                fireworksTimer = 0.55;
+              }
+            );
+          }
+          return;
+        }
+
+        if (state !== 'PLAYING') return;
+
+        if (invulnTimer > 0) invulnTimer -= dt;
+
+        // Movimento horizontal suave
+        const moveSpeed = 104;
+        let dir = 0;
+        if (input.left) dir -= 1;
+        if (input.right) dir += 1;
+        player.vx = dir * moveSpeed;
+        if (dir !== 0) player.facing = dir;
+
+        // Pulo com coyote time + jump buffer
+        if (player.grounded) player.coyote = 0.1;
+        else player.coyote = Math.max(0, player.coyote - dt);
+
+        if (input.jumpPressed) {
+          player.jumpBuffer = 0.12;
+          input.jumpPressed = false;
+        } else {
+          player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+        }
+
+        if (player.jumpBuffer > 0 && player.coyote > 0) {
+          player.vy = -275;
+          player.grounded = false;
+          player.coyote = 0;
+          player.jumpBuffer = 0;
+          AudioSys.jump();
+          spawnParticles(player.x + 6, player.y + player.h, '#fff0f6', 4, 45);
+        }
+
+        // Gravidade
+        player.vy += 760 * dt;
+        if (player.vy > 360) player.vy = 360;
+
+        // Aplica X
+        player.x += player.vx * dt;
+        if (player.x < 8) player.x = 8;
+        if (player.x > WORLD_WIDTH - 24) player.x = WORLD_WIDTH - 24;
+
+        // Aplica Y e colisões com plataformas
+        const prevBottom = player.y + player.h;
+        player.y += player.vy * dt;
+        player.grounded = false;
+
+        for (const p of platforms) {
+          if (
+            player.x + player.w > p.x + 1 &&
+            player.x < p.x + p.w - 1 &&
+            prevBottom <= p.y + 4 &&
+            player.y + player.h >= p.y &&
+            player.vy >= 0
+          ) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+        }
+
+        // Colisão com blocos de interrogação (?)
+        for (const b of qBlocks) {
+          if (b.bump > 0) b.bump = Math.max(0, b.bump - dt * 28);
+          const overlapX = player.x + player.w > b.x && player.x < b.x + b.w;
+          // Batida por baixo
+          if (overlapX && player.vy < 0 && player.y <= b.y + b.h && player.y >= b.y + 2) {
+            player.y = b.y + b.h;
+            player.vy = 20;
+            if (!b.hit) {
+              b.hit = true;
+              b.bump = 5;
+              collectedHearts += 3;
+              updateHud();
+              AudioSys.coin();
+              spawnParticles(b.x + 7, b.y, '#ffd166', 10, 75);
+            }
+          } else if (overlapX && prevBottom <= b.y + 3 && player.y + player.h >= b.y && player.vy >= 0) {
+            player.y = b.y - player.h;
+            player.vy = 0;
+            player.grounded = true;
+          }
+        }
+
+        // Animação de corrida
+        if (dir !== 0 && player.grounded) {
+          player.animTimer += dt;
+          if (player.animTimer > 0.1) {
+            player.animTimer = 0;
+            player.frame = (player.frame + 1) % 2;
+          }
+        } else {
+          player.frame = 0;
+        }
+
+        // Coleta de corações dourados
+        for (const c of collectibles) {
+          if (c.taken) continue;
+          if (
+            player.x + player.w > c.x &&
+            player.x < c.x + 10 &&
+            player.y + player.h > c.y &&
+            player.y < c.y + 10
+          ) {
+            c.taken = true;
+            collectedHearts += 1;
+            updateHud();
+            AudioSys.coin();
+            spawnParticles(c.x + 5, c.y + 5, '#ffd166', 6, 60);
+          }
+        }
+
+        // Monstrinhos patrulhando
+        for (const e of enemies) {
+          if (!e.alive) continue;
+          e.x += e.vx * dt;
+          if (e.x < e.minX) { e.x = e.minX; e.vx = Math.abs(e.vx); }
+          if (e.x + e.w > e.maxX) { e.x = e.maxX - e.w; e.vx = -Math.abs(e.vx); }
+
+          const overlap =
+            player.x + player.w - 2 > e.x &&
+            player.x + 2 < e.x + e.w &&
+            player.y + player.h > e.y &&
+            player.y < e.y + e.h;
+
+          if (overlap) {
+            // Se pulou em cima, derrota o monstrinho!
+            if (player.vy > 0 && prevBottom <= e.y + 8) {
+              e.alive = false;
+              player.vy = -210;
+              collectedHearts += 2;
+              updateHud();
+              AudioSys.stomp();
+              spawnParticles(e.x + 7, e.y + 6, '#ff85a1', 9, 75);
+            } else if (invulnTimer <= 0) {
+              lives -= 1;
+              invulnTimer = 1.4;
+              player.vy = -170;
+              player.x = Math.max(8, player.x - 18);
+              updateHud();
+              AudioSys.hurt();
+              spawnParticles(player.x + 6, player.y + 10, '#ff4d6d', 10, 80);
+
+              if (lives <= 0) {
+                // Reinicia rápido no checkpoint com corações cheios
+                lives = 3;
+                player.x = checkpointX;
+                player.y = GROUND_Y - player.h;
+                player.vy = 0;
+                updateHud();
+                showToast('KELLY (MÃE)', 'Respira fundo e tenta de novo, filha!');
+              }
+            }
+          }
+        }
+
+        // NPCs pelo caminho
+        for (const n of npcs) {
+          if (n.triggered) continue;
+          if (Math.abs(player.x - n.x) < 34) {
+            n.triggered = true;
+            if (n.kind === 'family' && !familyDialogDone) {
+              familyDialogDone = true;
+              checkpointX = 1580;
+              openDialog(
+                [
+                  {
+                    name: 'JUNIOR & LAURA',
+                    portrait: 'family',
+                    text: 'Corre, Kamilly! Já está dando a hora!'
+                  },
+                  {
+                    name: 'LAURA',
+                    portrait: 'family',
+                    text: 'O Gustavo já está te esperando no altar!'
+                  }
+                ],
+                'PLAYING',
+                () => {
+                  state = 'PLAYING';
+                }
+              );
+            } else if (n.kind !== 'family') {
+              showToast(n.speaker, n.text);
+            }
+          }
+        }
+
+        // Chegou na porta da igreja!
+        if (player.x + player.w / 2 >= CHURCH_DOOR_X + 6) {
+          hideToast();
+          AudioSys.weddingFanfare();
+          state = 'CHURCH_WALK';
+          player.x = 24;
+          player.y = 140 - player.h;
+          player.vy = 0;
+          player.grounded = true;
+          return;
+        }
+
+        // Câmera suave
+        const targetCam = Math.max(0, Math.min(WORLD_WIDTH - W, player.x - W * 0.36));
+        cameraX += (targetCam - cameraX) * Math.min(1, dt * 7);
+      }
+
+      // ============================================================
+      // FUNÇÕES DE DESENHO EM PIXEL ART
+      // ============================================================
+      function drawHeartPixel(x, y, color, size = 1) {
+        const px = Math.floor(x);
+        const py = Math.floor(y);
+        ctx.fillStyle = color;
+        ctx.fillRect(px + 1 * size, py, 2 * size, 1 * size);
+        ctx.fillRect(px + 5 * size, py, 2 * size, 1 * size);
+        ctx.fillRect(px, py + 1 * size, 8 * size, 2 * size);
+        ctx.fillRect(px + 1 * size, py + 3 * size, 6 * size, 1 * size);
+        ctx.fillRect(px + 2 * size, py + 4 * size, 4 * size, 1 * size);
+        ctx.fillRect(px + 3 * size, py + 5 * size, 2 * size, 1 * size);
+      }
+
+      function drawKamilly(x, y, facing, frame, grounded) {
+        if (invulnTimer > 0 && Math.floor(worldTime * 16) % 2 === 0) return;
+        ctx.save();
+        const px = Math.floor(x);
+        const py = Math.floor(y);
+        if (facing < 0) {
+          ctx.translate(px + 12, py);
+          ctx.scale(-1, 1);
+          ctx.translate(0, 0);
+        } else {
+          ctx.translate(px, py);
+        }
+
+        // Véu branco esvoaçando atrás
+        const wave = Math.sin(worldTime * 14) > 0 ? 0 : 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-4, 2 + wave, 5, 11);
+        ctx.fillStyle = '#e8f0fe';
+        ctx.fillRect(-6, 5 + wave, 3, 7);
+
+        // Cabelo castanho
+        ctx.fillStyle = '#4a2511';
+        ctx.fillRect(2, 0, 8, 5);
+        ctx.fillRect(1, 3, 3, 4);
+
+        // Tiara dourada
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(5, 0, 4, 2);
+
+        // Rosto
+        ctx.fillStyle = '#f3c6a5';
+        ctx.fillRect(4, 3, 6, 5);
+        ctx.fillStyle = '#2b1636';
+        ctx.fillRect(8, 5, 1, 1);
+        ctx.fillStyle = '#ff9ec4';
+        ctx.fillRect(7, 6, 1, 1);
+
+        // Vestido de noiva branco (corpete + saia rodada)
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(3, 8, 6, 5);
+        ctx.fillRect(1, 12, 10, 6);
+        ctx.fillStyle = '#dbe7f5';
+        ctx.fillRect(1, 16, 10, 2);
+
+        // Buquê na mão
+        ctx.fillStyle = '#52b788';
+        ctx.fillRect(9, 11, 3, 2);
+        ctx.fillStyle = '#ff6b9d';
+        ctx.fillRect(9, 9, 2, 2);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(11, 10, 2, 2);
+
+        // Sapatinhos animados
+        ctx.fillStyle = '#ff6b9d';
+        if (!grounded) {
+          ctx.fillRect(2, 17, 3, 3);
+          ctx.fillRect(7, 16, 3, 3);
+        } else if (frame === 0) {
+          ctx.fillRect(2, 18, 3, 2);
+          ctx.fillRect(7, 18, 3, 2);
+        } else {
+          ctx.fillRect(1, 18, 3, 2);
+          ctx.fillRect(8, 17, 3, 2);
+        }
+
+        ctx.restore();
+      }
+
+      function drawGustavo(x, y) {
+        const px = Math.floor(x);
+        const py = Math.floor(y);
+        // Cabelo
+        ctx.fillStyle = '#261812';
+        ctx.fillRect(px + 2, py, 8, 4);
+        // Rosto
+        ctx.fillStyle = '#ecc09f';
+        ctx.fillRect(px + 2, py + 3, 8, 5);
+        ctx.fillStyle = '#1d1d1d';
+        ctx.fillRect(px + 3, py + 5, 1, 1);
+        ctx.fillRect(px + 6, py + 5, 1, 1);
+        // Terno preto elegante
+        ctx.fillStyle = '#1d2d44';
+        ctx.fillRect(px + 1, py + 8, 10, 8);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(px + 4, py + 8, 4, 5);
+        ctx.fillStyle = '#e63946';
+        ctx.fillRect(px + 5, py + 9, 2, 2);
+        // Pernas
+        ctx.fillStyle = '#111a26';
+        ctx.fillRect(px + 2, py + 16, 3, 4);
+        ctx.fillRect(px + 7, py + 16, 3, 4);
+      }
+
+      function drawNPC(n) {
+        const px = Math.floor(n.x);
+        const py = Math.floor(n.y);
+        if (n.kind === 'friend1') {
+          ctx.fillStyle = '#6c3c27';
+          ctx.fillRect(px + 2, py, 8, 5);
+          ctx.fillStyle = '#f1c29b';
+          ctx.fillRect(px + 3, py + 3, 6, 5);
+          ctx.fillStyle = '#ff6b9d';
+          ctx.fillRect(px + 2, py + 8, 8, 8);
+          ctx.fillStyle = '#2b1636';
+          ctx.fillRect(px + 3, py + 16, 2, 2);
+          ctx.fillRect(px + 7, py + 16, 2, 2);
+        } else if (n.kind === 'friend2') {
+          ctx.fillStyle = '#2b1636';
+          ctx.fillRect(px + 2, py, 8, 4);
+          ctx.fillStyle = '#e6b89c';
+          ctx.fillRect(px + 3, py + 3, 6, 5);
+          ctx.fillStyle = '#3a86ff';
+          ctx.fillRect(px + 2, py + 8, 8, 7);
+          ctx.fillStyle = '#1d3557';
+          ctx.fillRect(px + 3, py + 15, 6, 3);
+        } else if (n.kind === 'family') {
+          // Pai Junior
+          ctx.fillStyle = '#2f1e14';
+          ctx.fillRect(px, py, 8, 4);
+          ctx.fillStyle = '#e6b89c';
+          ctx.fillRect(px + 1, py + 3, 6, 5);
+          ctx.fillStyle = '#1d3557';
+          ctx.fillRect(px - 1, py + 8, 10, 9);
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(px + 3, py + 9, 2, 4);
+          ctx.fillStyle = '#111';
+          ctx.fillRect(px + 1, py + 17, 3, 3);
+          ctx.fillRect(px + 5, py + 17, 3, 3);
+          // Laura (criança daminha)
+          const lx = px + 14;
+          const ly = py + 6;
+          ctx.fillStyle = '#7f4f24';
+          ctx.fillRect(lx, ly, 7, 4);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(lx + 1, ly - 1, 5, 2);
+          ctx.fillStyle = '#f3c6a5';
+          ctx.fillRect(lx + 1, ly + 3, 5, 4);
+          ctx.fillStyle = '#ff85a1';
+          ctx.fillRect(lx, ly + 7, 7, 6);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(lx + 1, ly + 13, 2, 1);
+          ctx.fillRect(lx + 4, ly + 13, 2, 1);
+        }
+        // Pequeno ícone de exclamação flutuando se ainda não falou
+        if (!n.triggered) {
+          const bob = Math.round(Math.sin(worldTime * 6) * 2);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(px + 4, py - 9 + bob, 3, 5);
+          ctx.fillRect(px + 4, py - 3 + bob, 3, 2);
+        }
+      }
+
+      function drawExteriorChurch() {
+        const cx = CHURCH_X;
+        // Tapete vermelho na entrada
+        ctx.fillStyle = '#d90429';
+        ctx.fillRect(cx - 24, GROUND_Y, 80, 4);
+        // Torre e sino
+        ctx.fillStyle = '#fff8f0';
+        ctx.fillRect(cx + 28, 34, 44, 114);
+        // Telhado triangular rosa/bordô
+        ctx.fillStyle = '#c9184a';
+        ctx.fillRect(cx + 24, 30, 52, 6);
+        ctx.fillRect(cx + 30, 22, 40, 8);
+        ctx.fillRect(cx + 38, 14, 24, 8);
+        ctx.fillRect(cx + 46, 8, 8, 6);
+        // Cruz dourada
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(cx + 49, 2, 2, 10);
+        ctx.fillRect(cx + 46, 5, 8, 2);
+        // Sino
+        ctx.fillStyle = '#ffb703';
+        ctx.fillRect(cx + 45, 42, 10, 10);
+        ctx.fillRect(cx + 43, 50, 14, 3);
+        // Corpo principal
+        ctx.fillStyle = '#fff5eb';
+        ctx.fillRect(cx, 72, 100, 76);
+        ctx.fillStyle = '#e8d5c4';
+        ctx.fillRect(cx, 72, 100, 5);
+        // Vitral colorido
+        ctx.fillStyle = '#48cae4';
+        ctx.fillRect(cx + 40, 82, 20, 20);
+        ctx.fillStyle = '#ff6b9d';
+        ctx.fillRect(cx + 44, 86, 12, 12);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(cx + 48, 90, 4, 4);
+        // Porta aberta acolhedora
+        ctx.fillStyle = '#5c2b29';
+        ctx.fillRect(cx + 38, 112, 24, 36);
+        ctx.fillStyle = '#ffe5b4';
+        ctx.fillRect(cx + 42, 116, 16, 32);
+      }
+
+      function drawExteriorWorld() {
+        // Céu azul ensolarado
+        const grad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        grad.addColorStop(0, '#4ea8de');
+        grad.addColorStop(1, '#caf0f8');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Sol fofo
+        ctx.fillStyle = '#ffe066';
+        ctx.fillRect(264, 16, 26, 26);
+        ctx.fillRect(260, 20, 34, 18);
+        ctx.fillStyle = '#fff3b0';
+        ctx.fillRect(268, 20, 18, 18);
+
+        ctx.save();
+        ctx.translate(-Math.floor(cameraX), 0);
+
+        // Nuvens
+        for (const c of bgClouds) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(Math.floor(c.x) + 4, c.y, c.w - 8, 5);
+          ctx.fillRect(Math.floor(c.x), c.y + 4, c.w, 8);
+        }
+
+        // Arbustos e árvores decorativas
+        for (let x = 40; x < CHURCH_X - 40; x += 180) {
+          // Árvore
+          ctx.fillStyle = '#6f4e37';
+          ctx.fillRect(x + 12, GROUND_Y - 26, 8, 26);
+          ctx.fillStyle = '#40916c';
+          ctx.fillRect(x, GROUND_Y - 46, 32, 22);
+          ctx.fillStyle = '#74c69d';
+          ctx.fillRect(x + 4, GROUND_Y - 52, 24, 14);
+          // Flores no arbusto
+          ctx.fillStyle = '#52b788';
+          ctx.fillRect(x + 80, GROUND_Y - 12, 28, 12);
+          ctx.fillStyle = '#ff6b9d';
+          ctx.fillRect(x + 86, GROUND_Y - 9, 3, 3);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(x + 98, GROUND_Y - 7, 3, 3);
+        }
+
+        // Plataformas e chão
+        for (const p of platforms) {
+          if (p.type === 'ground') {
+            ctx.fillStyle = '#52b788';
+            ctx.fillRect(p.x, p.y, p.w, 6);
+            ctx.fillStyle = '#95d5b2';
+            ctx.fillRect(p.x, p.y, p.w, 2);
+            ctx.fillStyle = '#8d5524';
+            ctx.fillRect(p.x, p.y + 6, p.w, p.h - 6);
+            ctx.fillStyle = '#6b3e19';
+            for (let gx = 0; gx < p.w; gx += 16) {
+              ctx.fillRect(gx + 2, p.y + 10, 6, 4);
+              ctx.fillRect(gx + 10, p.y + 18, 5, 4);
+            }
+          } else {
+            ctx.fillStyle = '#bc4749';
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.fillStyle = '#f2e8cf';
+            for (let bx = p.x; bx < p.x + p.w; bx += 16) {
+              ctx.fillRect(bx, p.y + 5, 16, 1);
+              ctx.fillRect(bx + 7, p.y, 1, 12);
+            }
+          }
+        }
+
+        // Blocos (?)
+        for (const b of qBlocks) {
+          const by = Math.floor(b.y - b.bump);
+          ctx.fillStyle = b.hit ? '#9c6644' : '#ffb703';
+          ctx.fillRect(b.x, by, b.w, b.h);
+          ctx.fillStyle = b.hit ? '#7f4f24' : '#ffe066';
+          ctx.fillRect(b.x + 2, by + 2, b.w - 4, b.h - 4);
+          if (!b.hit) {
+            ctx.fillStyle = '#663c00';
+            ctx.fillRect(b.x + 5, by + 3, 4, 2);
+            ctx.fillRect(b.x + 7, by + 5, 2, 2);
+            ctx.fillRect(b.x + 6, by + 7, 2, 2);
+            ctx.fillRect(b.x + 6, by + 10, 2, 2);
+          }
+        }
+
+        // Corações dourados
+        for (const c of collectibles) {
+          if (c.taken) continue;
+          const bob = Math.round(Math.sin(worldTime * 5 + c.phase) * 2);
+          drawHeartPixel(c.x, c.y + bob, '#ffd166', 1);
+          drawHeartPixel(c.x, c.y + bob - 1, '#fff3b0', 0.5);
+        }
+
+        // Igreja no final
+        drawExteriorChurch();
+
+        // NPCs
+        for (const n of npcs) drawNPC(n);
+
+        // Monstrinhos
+        for (const e of enemies) {
+          if (!e.alive) continue;
+          const ex = Math.floor(e.x);
+          const ey = Math.floor(e.y);
+          const squash = Math.sin(worldTime * 8) > 0 ? 0 : 1;
+          if (e.type === 'slime') {
+            ctx.fillStyle = '#7209b7';
+            ctx.fillRect(ex + 1, ey + 2 + squash, 12, 10 - squash);
+            ctx.fillRect(ex + 3, ey + squash, 8, 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(ex + 3, ey + 5, 2, 2);
+            ctx.fillRect(ex + 9, ey + 5, 2, 2);
+          } else {
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(ex, ey + squash, 14, 7);
+            ctx.fillStyle = '#f1faee';
+            ctx.fillRect(ex + 3, ey + 7, 8, 7);
+            ctx.fillStyle = '#1d1d1d';
+            ctx.fillRect(ex + 4, ey + 9, 2, 2);
+            ctx.fillRect(ex + 8, ey + 9, 2, 2);
+          }
+        }
+
+        // Protagonista Kamilly
+        drawKamilly(player.x, player.y, player.facing, player.frame, player.grounded);
+
+        // Partículas
+        for (const p of particles) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
+        }
+
+        ctx.restore();
+      }
+
+      function drawChurchInterior() {
+        // Paredes claras internas da igreja
+        ctx.fillStyle = '#fff8f0';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#f0dfd1';
+        ctx.fillRect(0, 0, W, 18);
+
+        // Vitral central brilhando
+        ctx.fillStyle = '#48cae4';
+        ctx.fillRect(132, 22, 56, 56);
+        ctx.fillStyle = '#ff6b9d';
+        ctx.fillRect(142, 32, 36, 36);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(154, 44, 12, 12);
+
+        // Altar
+        ctx.fillStyle = '#f8edeb';
+        ctx.fillRect(120, 108, 80, 32);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(120, 108, 80, 4);
+
+        // Tapete vermelho
+        ctx.fillStyle = '#d90429';
+        ctx.fillRect(0, 140, W, 40);
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(0, 142, W, 2);
+        ctx.fillRect(0, 174, W, 2);
+
+        // Convidados comemorando e pulando
+        for (const g of churchGuests) {
+          const jump = Math.abs(Math.sin(worldTime * 6 + g.phase)) * 8;
+          const gx = g.x;
+          const gy = Math.floor(g.y - jump);
+          ctx.fillStyle = g.hair;
+          ctx.fillRect(gx + 1, gy, 8, 4);
+          ctx.fillStyle = '#f1c29b';
+          ctx.fillRect(gx + 2, gy + 3, 6, 4);
+          ctx.fillStyle = g.shirt;
+          ctx.fillRect(gx, gy + 7, 10, 10);
+          ctx.fillStyle = '#2b1636';
+          ctx.fillRect(gx + 2, gy + 17, 2, 3);
+          ctx.fillRect(gx + 6, gy + 17, 2, 3);
+          // Confetinhos/corações
+          if (Math.sin(worldTime * 5 + g.phase) > 0.3) {
+            drawHeartPixel(gx + 1, gy - 8, '#ff6b9d', 0.6);
+          }
+        }
+
+        // Gustavo esperando no altar
+        drawGustavo(166, 120);
+        // Kamilly caminhando até Gustavo
+        drawKamilly(player.x, 120, 1, player.frame, true);
+
+        // Fogos de artifício de corações
+        for (const f of fireworks) {
+          drawHeartPixel(f.x, f.y, f.color, 0.7);
+        }
+      }
+
+      function draw() {
+        if (state === 'CHURCH_WALK' || state === 'CHURCH_DIALOG' || state === 'ENDING') {
+          drawChurchInterior();
+          return;
+        }
+
+        drawExteriorWorld();
+
+        // Corações flutuando na tela inicial
+        if (state === 'START') {
+          for (const h of floatingHearts) {
+            const hx = h.x + Math.sin(worldTime * 2 + h.phase) * 6;
+            drawHeartPixel(hx, h.y, h.color, 0.8);
+          }
+        }
+      }
+
+      // Loop principal
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      // Inicialização
+      buildLevel();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
